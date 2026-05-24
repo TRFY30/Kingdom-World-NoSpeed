@@ -1,3 +1,4 @@
+local OrionLib = loadstring(game:HttpGet(('https://raw.githubusercontent.com/shlexware/Orion/main/source')))()
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -13,6 +14,145 @@ local friction = 0.92
 local steering = 0
 local maxSteeringAngle = 45
 local steeringSpeed = 0.1
+
+local scriptEnabled = true
+
+--------------------------------------------------
+-- إنشاء القائمة الرئيسية
+--------------------------------------------------
+local Window = OrionLib:MakeWindow({
+	Name = "🚗 Kingdom World - Car Controller",
+	HidePremium = false,
+	SaveConfig = true,
+	ConfigFolder = "OrionScript"
+})
+
+--------------------------------------------------
+-- التبويب الرئيسي
+--------------------------------------------------
+local MainTab = Window:MakeTab({
+	Name = "⚙️ التحكم",
+	Icon = "rbxassetid://4483345998",
+	PremiumOnly = false
+})
+
+--------------------------------------------------
+-- أقسام الإعدادات
+--------------------------------------------------
+MainTab:AddLabel("🎮 إعدادات السيارة")
+
+MainTab:AddSlider({
+	Name = "السرعة القصوى",
+	Min = 100,
+	Max = 800,
+	Default = 400,
+	Color = Color3.fromRGB(255, 0, 0),
+	Increment = 10,
+	ValueChanged = function(Value)
+		maxSpeed = Value
+	end
+})
+
+MainTab:AddSlider({
+	Name = "التسارع",
+	Min = 1,
+	Max = 20,
+	Default = 8,
+	Color = Color3.fromRGB(0, 255, 0),
+	Increment = 0.5,
+	ValueChanged = function(Value)
+		acceleration = Value
+	end
+})
+
+MainTab:AddSlider({
+	Name = "الاحتكاك (السحب)",
+	Min = 0.80,
+	Max = 0.99,
+	Default = 0.92,
+	Color = Color3.fromRGB(0, 0, 255),
+	Increment = 0.01,
+	ValueChanged = function(Value)
+		friction = Value
+	end
+})
+
+MainTab:AddSlider({
+	Name = "زاوية الدوران",
+	Min = 10,
+	Max = 90,
+	Default = 45,
+	Color = Color3.fromRGB(255, 165, 0),
+	Increment = 5,
+	ValueChanged = function(Value)
+		maxSteeringAngle = Value
+	end
+})
+
+MainTab:AddSlider({
+	Name = "سرعة الدوران",
+	Min = 0.05,
+	Max = 0.5,
+	Default = 0.1,
+	Color = Color3.fromRGB(255, 0, 255),
+	Increment = 0.05,
+	ValueChanged = function(Value)
+		steeringSpeed = Value
+	end
+})
+
+--------------------------------------------------
+-- قسم التفعيل/التعطيل
+--------------------------------------------------
+MainTab:AddLabel("✋ التحكم بالسكريبت")
+
+MainTab:AddToggle({
+	Name = "تفعيل السكريبت",
+	Default = true,
+	Color = Color3.fromRGB(0, 255, 0),
+	Flag = "ScriptEnabled",
+	Callback = function(Value)
+		scriptEnabled = Value
+	end
+})
+
+--------------------------------------------------
+-- قسم المعلومات
+--------------------------------------------------
+MainTab:AddLabel("📊 معلومات السيارة")
+
+local SpeedLabel = MainTab:AddLabel("السرعة الحالية: 0 km/h")
+
+--------------------------------------------------
+-- التبويب الثاني - التحكم السريع
+--------------------------------------------------
+local ControlTab = Window:MakeTab({
+	Name = "⌨️ التحكم",
+	Icon = "rbxassetid://4483345998",
+	PremiumOnly = false
+})
+
+ControlTab:AddLabel("🎮 التحكم بلوحة المفاتيح")
+ControlTab:AddParagraph("W", "تسارع للأمام")
+ControlTab:AddParagraph("S", "تسارع للخلف / فرامل")
+ControlTab:AddParagraph("A", "دوران يسار")
+ControlTab:AddParagraph("D", "دوران يمين")
+
+ControlTab:AddLabel("💡 نصائح")
+ControlTab:AddParagraph("جودة التحكم", "استخدم الإعدادات أعلاه لتخصيص السيارة حسب رغبتك")
+
+--------------------------------------------------
+-- التبويب الثالث - حول
+--------------------------------------------------
+local AboutTab = Window:MakeTab({
+	Name = "ℹ️ حول",
+	Icon = "rbxassetid://4483345998",
+	PremiumOnly = false
+})
+
+AboutTab:AddParagraph("Kingdom World Car Controller", "v2.0")
+AboutTab:AddParagraph("المطور", "TRFY30")
+AboutTab:AddParagraph("المميزات", "🚗 مشي طبيعي سلس\n🔄 دوران واقعي\n⚡ تسارع تدريجي\n🎚️ إعدادات قابلة للتخصيص")
 
 --------------------------------------------------
 -- جلب السيارة
@@ -34,6 +174,7 @@ end
 --------------------------------------------------
 UserInputService.InputBegan:Connect(function(input, gp)
 	if gp then return end
+	if not scriptEnabled then return end
 
 	if input.KeyCode == Enum.KeyCode.W then
 		throttle = 1
@@ -58,6 +199,8 @@ end)
 -- تشغيل السيارة مع المشي الطبيعي والدوران السلس
 --------------------------------------------------
 RunService.RenderStepped:Connect(function()
+	if not scriptEnabled then return end
+
 	local car, seat = getCar()
 	if not car or not seat then return end
 
@@ -91,18 +234,26 @@ RunService.RenderStepped:Connect(function()
 	-- تطبيق السرعة والاتجاه
 	seat.AssemblyLinearVelocity = direction * speed
 
+	-- تحديث سرعة العرض
+	SpeedLabel:Set("السرعة الحالية: " .. math.floor(speed) .. " km/h")
 end)
+
+--------------------------------------------------
+-- إغلاق القائمة
+--------------------------------------------------
+OrionLib:Init()
 
 --[[
 ========================================
 ميزات السكريبت:
 ========================================
-✅ المشي الطبيعي والسلس - لا يتوقف فوراً
-✅ الدوران الطبيعي للسيارة (A و D للتحكم)
-✅ التسارع التدريجي الواقعي
-✅ الاحتكاك الطبيعي عند رفع القدم
-✅ السرعة العكسية (S للخلف)
-✅ تحكم سلس وطبيعي
+✅ واجهة OrionLib احترافية
+✅ المشي الطبيعي والسلس
+✅ الدوران الطبيعي للسيارة
+✅ إعدادات قابلة للتخصيص بالكامل
+✅ حفظ الإعدادات تلقائياً
+✅ عرض السرعة الحالية
+✅ تفعيل/تعطيل السكريبت
 
 التحكم:
 - W = تسارع للأمام
